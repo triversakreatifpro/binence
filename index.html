@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fiat and Spot | Binance</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        binance: {
+                            bg: '#181a20',
+                            card: '#1e2329',
+                            yellow: '#FCD535',
+                            yellowHover: '#F0B90B',
+                            text: '#EAECEF',
+                            muted: '#848E9C',
+                            border: '#2B3139',
+                            green: '#0ECB81',
+                            red: '#F6465D',
+                            hover: '#2B3139'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['IBM Plex Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #181a20;
+            color: #EAECEF;
+        }
+        /* Scrollbar custom */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #181a20; }
+        ::-webkit-scrollbar-thumb { background: #2B3139; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #848E9C; }
+        
+        .hide-balance .balance-text { display: none; }
+        .hide-balance .balance-mask { display: inline; }
+        .balance-mask { display: none; }
+
+        /* Animations for Price Ticks */
+        @keyframes flashGreen {
+            0% { color: #EAECEF; }
+            50% { color: #0ECB81; }
+            100% { color: #EAECEF; }
+        }
+        @keyframes flashRed {
+            0% { color: #EAECEF; }
+            50% { color: #F6465D; }
+            100% { color: #EAECEF; }
+        }
+        .tick-up { animation: flashGreen 1s ease; color: #0ECB81 !important; }
+        .tick-down { animation: flashRed 1s ease; color: #F6465D !important; }
+    </style>
+</head>
+<body class="font-sans text-sm">
+
+    <!-- NAVBAR -->
+    <nav class="bg-binance-bg border-b border-binance-border px-6 py-3 flex items-center justify-between sticky top-0 z-50">
+        <div class="flex items-center gap-6">
+            <!-- Logo -->
+            <div class="flex items-center gap-2 text-binance-yellow text-2xl font-bold cursor-pointer">
+                <i class="fab fa-hive"></i> <span>BINANCE</span>
+            </div>
+            <!-- Menu Links -->
+            <div class="hidden md:flex items-center gap-6 text-binance-text font-medium">
+                <a href="#" class="hover:text-binance-yellow transition">Buy Crypto</a>
+                <a href="#" class="hover:text-binance-yellow transition">Markets</a>
+                <a href="#" class="hover:text-binance-yellow transition">Trade</a>
+                <a href="#" class="hover:text-binance-yellow transition">Futures</a>
+                <a href="#" class="hover:text-binance-yellow transition">Earn</a>
+                <a href="#" class="hover:text-binance-yellow transition">Square</a>
+            </div>
+        </div>
+        <!-- Right Actions -->
+        <div class="flex items-center gap-4 text-binance-text">
+            <i class="fas fa-search cursor-pointer hover:text-binance-yellow"></i>
+            <div class="hidden sm:flex items-center gap-1 cursor-pointer hover:text-binance-yellow">
+                <i class="fas fa-globe"></i> <span>USD</span>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold cursor-pointer hover:bg-gray-600 transition">
+                ID
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <div class="p-6 max-w-[1400px] mx-auto">
+        
+        <!-- Header Section -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold mb-1">Fiat and Spot</h1>
+                <p class="text-binance-muted text-xs">Manage crypto and fiat assets.</p>
+            </div>
+            <div class="flex gap-3">
+                <button class="bg-binance-yellow text-black font-medium px-6 py-2 rounded hover:bg-binance-yellowHover transition">Deposit</button>
+                <button class="bg-binance-card text-binance-text border border-binance-border font-medium px-6 py-2 rounded hover:bg-binance-hover transition">Withdraw</button>
+                <button class="bg-binance-card text-binance-text border border-binance-border font-medium px-6 py-2 rounded hover:bg-binance-hover transition">Transfer</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Summary Card -->
+        <div class="bg-binance-card rounded-xl p-6 mb-6 border border-binance-border shadow-lg relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-5 pointer-events-none">
+                <i class="fab fa-bitcoin text-9xl translate-x-10 -translate-y-4"></i>
+            </div>
+
+            <div class="flex flex-col md:flex-row justify-between gap-8">
+                <!-- Balance Info -->
+                <div>
+                    <div class="flex items-center gap-2 text-binance-muted mb-2">
+                        <span>Est. Total Value</span>
+                        <i id="eye-icon" class="fas fa-eye cursor-pointer hover:text-white transition" onclick="toggleBalance()"></i>
+                    </div>
+                    
+                    <div class="text-3xl md:text-4xl font-bold flex items-baseline gap-1" id="balance-container">
+                        <span class="text-2xl text-binance-muted balance-text">$</span>
+                        <span class="balance-text tracking-tight" id="total-usd">0.00</span>
+                        <span class="balance-mask text-2xl">******</span>
+                        <span class="text-sm text-binance-muted font-normal ml-1">USD</span>
+                    </div>
+                    
+                    <div class="text-binance-muted text-sm mt-2 flex items-center gap-2">
+                        <span>≈ Rp <span class="balance-text" id="total-idr">0</span><span class="balance-mask">******</span></span>
+                    </div>
+                    
+                    <div class="mt-4 flex items-center gap-2 text-sm">
+                        <span class="bg-green-900/30 text-binance-green px-2 py-0.5 rounded flex items-center gap-1">
+                            <i class="fas fa-caret-up"></i> <span id="daily-pnl">+$842.15</span> (Today's PNL)
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Table -->
+        <div class="bg-binance-card rounded-xl border border-binance-border overflow-hidden">
+            <!-- Table Search & Filter -->
+            <div class="p-4 border-b border-binance-border flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div class="text-lg font-medium">Assets</div>
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <div class="flex items-center gap-2 text-xs text-binance-muted cursor-pointer">
+                        <input type="checkbox" id="hide-small" class="accent-binance-yellow rounded cursor-pointer">
+                        <label for="hide-small" class="cursor-pointer">Hide small balances</label>
+                    </div>
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-binance-muted"></i>
+                        <input type="text" placeholder="Search Coin" class="bg-binance-bg border border-binance-border rounded pl-9 pr-4 py-1.5 text-sm focus:outline-none focus:border-binance-yellow transition text-white w-40">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Content -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-binance-muted text-xs border-b border-binance-border">
+                            <th class="p-4 font-normal">Coin</th>
+                            <th class="p-4 font-normal text-right">Total</th>
+                            <th class="p-4 font-normal text-right">Price</th>
+                            <th class="p-4 font-normal text-right">24h Change</th>
+                            <th class="p-4 font-normal text-right">Value (USD)</th>
+                            <th class="p-4 font-normal text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="asset-list" class="text-sm font-medium">
+                        <!-- Rows will be injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // KONFIGURASI SALDO
+        // Total Target: Rp 531.000.000
+        const exchangeRateIDR = 15900;
+        const totalTargetIDR = 531000000;
+        const initialTotalUSD = totalTargetIDR / exchangeRateIDR; // ~ $33,396 USD
+        
+        // Inisialisasi Aset & Harga Dasar
+        // BTC: Naik (Green), ETH: Turun (Red), SOL: Naik (Green), BNB: Turun (Red)
+        let portfolio = [
+            {
+                id: "btc",
+                symbol: "BTC",
+                name: "Bitcoin",
+                icon: "https://cryptologos.cc/logos/bitcoin-btc-logo.png?v=026",
+                price: 98500.00,
+                allocation: 0.40, // 40%
+                amount: 0, // Calculated later
+                trend: 1 // 1 = Up, -1 = Down
+            },
+            {
+                id: "eth",
+                symbol: "ETH",
+                name: "Ethereum",
+                icon: "https://cryptologos.cc/logos/ethereum-eth-logo.png?v=026",
+                price: 3320.50,
+                allocation: 0.25, // 25%
+                amount: 0,
+                trend: -1 // Market is correcting
+            },
+            {
+                id: "usdt",
+                symbol: "USDT",
+                name: "Tether US",
+                icon: "https://cryptologos.cc/logos/tether-usdt-logo.png?v=026",
+                price: 1.00,
+                allocation: 0.15, // 15%
+                amount: 0,
+                trend: 0 // Stable
+            },
+            {
+                id: "sol",
+                symbol: "SOL",
+                name: "Solana",
+                icon: "https://cryptologos.cc/logos/solana-sol-logo.png?v=026",
+                price: 256.80,
+                allocation: 0.10, // 10%
+                amount: 0,
+                trend: 1 // Strong Uptrend
+            },
+            {
+                id: "bnb",
+                symbol: "BNB",
+                name: "BNB",
+                icon: "https://cryptologos.cc/logos/bnb-bnb-logo.png?v=026",
+                price: 642.10,
+                allocation: 0.10, // 10%
+                amount: 0,
+                trend: -1 // Slight correction
+            }
+        ];
+
+        // Hitung jumlah koin berdasarkan alokasi modal
+        portfolio.forEach(asset => {
+            asset.amount = (initialTotalUSD * asset.allocation) / asset.price;
+            // Generate random 24h change based on trend
+            const baseChange = asset.trend === 1 ? Math.random() * 5 : (Math.random() * -5);
+            asset.changePercent = baseChange;
+        });
+
+        // Formatters
+        const formatUSD = (num) => num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const formatCrypto = (num) => num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 5 });
+        const formatIDR = (num) => num.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+
+        // Render Initial Table
+        function initDashboard() {
+            const assetList = document.getElementById('asset-list');
+            assetList.innerHTML = '';
+
+            portfolio.forEach(asset => {
+                const value = asset.amount * asset.price;
+                // Color logic for 24h change
+                const changeColor = asset.changePercent >= 0 ? 'text-binance-green' : 'text-binance-red';
+                const changeSign = asset.changePercent >= 0 ? '+' : '';
+
+                const row = `
+                    <tr class="hover:bg-binance-hover transition group border-b border-binance-border last:border-0">
+                        <td class="p-4">
+                            <div class="flex items-center gap-3">
+                                <img src="${asset.icon}" class="w-8 h-8 rounded-full" alt="${asset.symbol}">
+                                <div>
+                                    <div class="font-bold text-white">${asset.symbol}</div>
+                                    <div class="text-xs text-binance-muted">${asset.name}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="font-medium balance-text text-white">${formatCrypto(asset.amount)}</div>
+                            <div class="balance-mask">******</div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="text-white transition-colors duration-300" id="price-${asset.id}">$${formatUSD(asset.price)}</div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="text-xs font-medium ${changeColor}">${changeSign}${asset.changePercent.toFixed(2)}%</div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="font-bold balance-text text-white" id="val-${asset.id}">$${formatUSD(value)}</div>
+                            <div class="balance-mask">******</div>
+                            <div class="text-xs text-binance-muted balance-text" id="idr-${asset.id}">≈ Rp ${formatIDR(value * exchangeRateIDR)}</div>
+                        </td>
+                        <td class="p-4 text-right">
+                            <div class="flex justify-end gap-4 text-binance-yellow font-medium text-sm opacity-0 group-hover:opacity-100 transition">
+                                <span class="cursor-pointer hover:text-white">Trade</span>
+                                <span class="cursor-pointer hover:text-white">Earn</span>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                assetList.innerHTML += row;
+            });
+            updateTotalBalance();
+        }
+
+        function updateTotalBalance() {
+            let totalUSD = 0;
+            portfolio.forEach(asset => {
+                totalUSD += asset.amount * asset.price;
+            });
+            
+            document.getElementById('total-usd').innerText = formatUSD(totalUSD);
+            document.getElementById('total-idr').innerText = formatIDR(totalUSD * exchangeRateIDR);
+        }
+
+        // --- LIVE MARKET SIMULATION ---
+        function simulateMarket() {
+            portfolio.forEach(asset => {
+                if (asset.symbol === "USDT") return; // Stablecoin stays stable
+
+                const oldPrice = asset.price;
+                
+                // Random flucutation (-0.2% to +0.2%)
+                const volatility = 0.002; 
+                const movement = 1 + (Math.random() * volatility * 2 - volatility);
+                
+                asset.price = oldPrice * movement;
+
+                // Update DOM Elements
+                const priceEl = document.getElementById(`price-${asset.id}`);
+                const valEl = document.getElementById(`val-${asset.id}`);
+                const idrEl = document.getElementById(`idr-${asset.id}`);
+                
+                if (priceEl && valEl) {
+                    priceEl.innerText = `$${formatUSD(asset.price)}`;
+                    valEl.innerText = `$${formatUSD(asset.amount * asset.price)}`;
+                    idrEl.innerText = `≈ Rp ${formatIDR(asset.amount * asset.price * exchangeRateIDR)}`;
+
+                    // Visual Flash Effect based on movement
+                    if (asset.price > oldPrice) {
+                        priceEl.classList.remove('tick-down');
+                        priceEl.classList.add('tick-up');
+                        setTimeout(() => priceEl.classList.remove('tick-up'), 1000);
+                    } else {
+                        priceEl.classList.remove('tick-up');
+                        priceEl.classList.add('tick-down');
+                        setTimeout(() => priceEl.classList.remove('tick-down'), 1000);
+                    }
+                }
+            });
+            updateTotalBalance();
+        }
+
+        // Start logic
+        initDashboard();
+        
+        // Toggle Privacy
+        let isHidden = false;
+        function toggleBalance() {
+            isHidden = !isHidden;
+            const eyeIcon = document.getElementById('eye-icon');
+            const body = document.body;
+
+            if (isHidden) {
+                body.classList.add('hide-balance');
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                body.classList.remove('hide-balance');
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+
+        // Start Live Ticker (Updates every 2.5 seconds)
+        setInterval(simulateMarket, 2500);
+
+    </script>
+</body>
+</html>
